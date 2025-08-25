@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HackSim Pro - Simulador de Hacking Ético</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;700&display=swap');
+        
+        * {
+            font-family: 'Source Code Pro', monospace;
+        }
+        
+        body {
+            background: #000;
+            overflow-x: hidden;
+        }
+        
+        .matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.1;
+        }
+        
+        .terminal {
+            background: rgba(0, 20, 0, 0.9);
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 20px #00ff00;
+        }
+        
+        .terminal-text {
+            color: #00ff00;
+            text-shadow: 0 0 5px #00ff00;
+        }
+        
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+        
+        @keyframes glitch {
+            0% { transform: translateX(0); }
+            20% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); }
+            60% { transform: translateX(-1px); }
+            80% { transform: translateX(1px); }
+            100% { transform: translateX(0); }
+        }
+        
+        .typing {
+            animation: typing 1s steps(20, end), blink 0.75s step-end infinite;
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 3px solid #00ff00;
+        }
+        
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        
+        @keyframes blink {
+            from, to { border-color: transparent; }
+            50% { border-color: #00ff00; }
+        }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #ff0000, #ffff00, #00ff00);
+            animation: progress 3s ease-in-out infinite;
+        }
+        
+        @keyframes progress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+        }
+        
+        .pulse-red {
+            animation: pulse-red 1s infinite;
+        }
+        
+        @keyframes pulse-red {
+            0%, 100% { background-color: rgba(255, 0, 0, 0.2); }
+            50% { background-color: rgba(255, 0, 0, 0.6); }
+        }
+        
+        .pulse-green {
+            animation: pulse-green 1s infinite;
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { background-color: rgba(0, 255, 0, 0.2); }
+            50% { background-color: rgba(0, 255, 0, 0.6); }
+        }
+        
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00ff00, transparent);
+            animation: scan 2s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+        
+        .device-card {
+            background: rgba(0, 50, 0, 0.8);
+            border: 1px solid #00ff00;
+            transition: all 0.3s ease;
+        }
+        
+        .device-card:hover {
+            box-shadow: 0 0 15px #00ff00;
+            transform: scale(1.02);
+        }
+        
+        .alert-box {
+            background: rgba(255, 0, 0, 0.1);
+            border: 2px solid #ff0000;
+            box-shadow: 0 0 20px #ff0000;
+            animation: alert-pulse 1s infinite;
+        }
+        
+        @keyframes alert-pulse {
+            0%, 100% { opacity: 0.8; }
+            50% { opacity: 1; }
+        }
+        
+        .success-box {
+            background: rgba(0, 255, 0, 0.1);
+            border: 2px solid #00ff00;
+            box-shadow: 0 0 20px #00ff00;
+        }
+    </style>
+</head>
+<body class="bg-black text-green-400">
+    <canvas class="matrix-bg" id="matrix"></canvas>
+    
+    <!-- Header -->
+    <header class="text-center py-4 border-b border-green-500">
+        <h1 class="text-4xl font-bold text-red-500 glitch">
+            <i class="fas fa-skull-crossbones"></i> HACKSIM PRO v3.7.1 <i class="fas fa-skull-crossbones"></i>
+        </h1>
+        <p class="text-green-300 text-sm mt-2">Sistema Avanzado de Penetración Ética | Modo Stealth Activado</p>
+    </header>
+
+    <div class="container mx-auto p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- Terminal Principal -->
+            <div class="terminal rounded-lg p-4 relative">
+                <div class="scan-line"></div>
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-terminal text-green-400 mr-2"></i>
+                    <span class="terminal-text font-bold">TERMINAL DE PENETRACIÓN</span>
+                    <div class="ml-auto flex space-x-2">
+                        <div class="w-3 h-3 bg-red-500 rounded-full pulse-red"></div>
+                        <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                        <div class="w-3 h-3 bg-green-500 rounded-full pulse-green"></div>
+                    </div>
+                </div>
+                <div id="terminal-output" class="terminal-text text-sm space-y-1 h-80 overflow-y-auto">
+                    <div>root@hacksim:~# iniciando sistema...</div>
+                    <div>Cargando módulos de penetración...</div>
+                    <div class="text-yellow-400">[ADVERTENCIA] Modo de ataque activado</div>
+                </div>
+                <div class="mt-4 flex items-center">
+                    <span class="terminal-text">root@hacksim:~#</span>
+                    <div id="cursor" class="ml-2 w-2 h-5 bg-green-400 typing"></div>
+                </div>
+            </div>
+
+            <!-- Panel de Red -->
+            <div class="terminal rounded-lg p-4">
+                <div class="flex items-center mb-4">
+                    <i class="fas fa-wifi text-green-400 mr-2"></i>
+                    <span class="terminal-text font-bold">ANÁLISIS DE RED</span>
+                    <div class="ml-auto">
+                        <span class="text-green-400 text-xs">ACTIVO</span>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <div class="text-xs text-gray-400 mb-1">Progreso de Escaneo:</div>
+                    <div class="w-full bg-gray-700 rounded-full h-2">
+                        <div id="scan-progress" class="progress-bar h-2 rounded-full"></div>
+                    </div>
+                </div>
+                <div id="devices-list" class="space-y-2 h-64 overflow-y-auto">
+                    <!-- Los dispositivos se llenarán dinámicamente -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel de Estado y Alertas -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+            <!-- Sistema de Alertas -->
+            <div class="alert-box rounded-lg p-4">
+                <div class="flex items-center mb-3">
+                    <i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>
+                    <span class="text-red-400 font-bold">ALERTAS DEL SISTEMA</span>
+                </div>
+                <div id="alerts" class="text-sm space-y-1 h-32 overflow-y-auto">
+                    <!-- Las alertas se llenarán dinámicamente -->
+                </div>
+            </div>
+
+            <!-- Panel de Progreso -->
+            <div class="terminal rounded-lg p-4">
+                <div class="flex items-center mb-3">
+                    <i class="fas fa-cogs text-green-400 mr-2"></i>
+                    <span class="terminal-text font-bold">PROCESOS ACTIVOS</span>
+                </div>
+                <div id="processes" class="space-y-3">
+                    <!-- Los procesos se llenarán dinámicamente -->
+                </div>
+            </div>
+
+            <!-- Panel de Éxito -->
+            <div class="success-box rounded-lg p-4">
+                <div class="flex items-center mb-3">
+                    <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                    <span class="text-green-400 font-bold">ACCESOS OBTENIDOS</span>
+                </div>
+                <div id="successes" class="text-sm space-y-1 h-32 overflow-y-auto">
+                    <!-- Los éxitos se llenarán dinámicamente -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Log de Actividades -->
+        <div class="terminal rounded-lg p-4 mt-4">
+            <div class="flex items-center mb-4">
+                <i class="fas fa-list text-green-400 mr-2"></i>
+                <span class="terminal-text font-bold">LOG DE ACTIVIDADES</span>
+                <div class="ml-auto">
+                    <button id="clear-log" class="text-red-400 hover:text-red-300 text-xs">
+                        <i class="fas fa-trash"></i> LIMPIAR
+                    </button>
+                </div>
+            </div>
+            <div id="activity-log" class="terminal-text text-xs space-y-1 h-40 overflow-y-auto">
+                <!-- El log se llenará dinámicamente -->
+            </div>
+        </div>
+
+        <!-- Controles -->
+        <div class="text-center mt-6 space-x-4">
+            <button id="start-hack" class="bg-red-600 hover:bg-red-700 text-white px-6 py-2 rounded font-bold">
+                <i class="fas fa-play"></i> INICIAR HACKEO
+            </button>
+            <button id="stop-hack" class="bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded font-bold" disabled>
+                <i class="fas fa-stop"></i> DETENER
+            </button>
+            <button id="emergency-stop" class="bg-yellow-600 hover:bg-yellow-700 text-white px-6 py-2 rounded font-bold">
+                <i class="fas fa-exclamation-triangle"></i> EMERGENCIA
+            </button>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="mt-8 p-4 bg-gray-900 rounded-lg border border-gray-700">
+            <h3 class="text-yellow-400 font-bold mb-2">
+                <i class="fas fa-info-circle"></i> AVISO IMPORTANTE
+            </h3>
+            <p class="text-gray-300 text-sm">
+                Este es un simulador educativo para fines de entretenimiento. No realiza hackeo real ni accede a dispositivos reales. 
+                Todas las actividades mostradas son completamente ficticias. Creado para demostrar conceptos de seguridad informática de manera ética.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Configuración del simulador
+        let isRunning = false;
+        let devices = [];
+        let logEntries = [];
+        let audioContext;
+        
+        // Inicializar contexto de audio
+        function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        
+        // Generar sonidos sintéticos
+        function playSound(frequency, duration, type = 'sine') {
+            if (!audioContext) initAudio();
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        // Efecto Matrix en el fondo
+        function initMatrix() {
+            const canvas = document.getElementById('matrix');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            
+            const matrix = "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456789@#$%^&*()*&^%+-/~{[|`]}";
+            const matrixArray = matrix.split("");
+            
+            const fontSize = 10;
+            const columns = canvas.width / fontSize;
+            const drops = [];
+            
+            for (let x = 0; x < columns; x++) {
+                drops[x] = 1;
+            }
+            
+            function draw() {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                ctx.fillStyle = '#00ff00';
+                ctx.font = fontSize + 'px monospace';
+                
+                for (let i = 0; i < drops.length; i++) {
+                    const text = matrixArray[Math.floor(Math.random() * matrixArray.length)];
+                    ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                    
+                    if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                        drops[i] = 0;
+                    }
+                    drops[i]++;
+                }
+            }
+            
+            setInterval(draw, 35);
+        }
+        
+        // Generar dispositivos ficticios
+        function generateDevices() {
+            const deviceTypes = [
+                { name: "iPhone 13", icon: "fa-mobile-alt", ip: "192.168.1.45", os: "iOS 15.2" },
+                { name: "Samsung Galaxy S21", icon: "fa-mobile-alt", ip: "192.168.1.32", os: "Android 12" },
+                { name: "MacBook Pro", icon: "fa-laptop", ip: "192.168.1.67", os: "macOS 12.1" },
+                { name: "Windows PC", icon: "fa-desktop", ip: "192.168.1.89", os: "Windows 11" },
+                { name: "Smart TV Samsung", icon: "fa-tv", ip: "192.168.1.123", os: "Tizen 6.0" },
+                { name: "Router TP-Link", icon: "fa-wifi", ip: "192.168.1.1", os: "OpenWrt" },
+                { name: "iPad Air", icon: "fa-tablet-alt", ip: "192.168.1.156", os: "iPadOS 15.2" },
+                { name: "Nintendo Switch", icon: "fa-gamepad", ip: "192.168.1.201", os: "Horizon OS" }
+            ];
+            
+            return deviceTypes.sort(() => Math.random() - 0.5).slice(0, 5 + Math.floor(Math.random() * 3));
+        }
+        
+        // Añadir entrada al terminal
+        function addTerminalEntry(text, className = "") {
+            const output = document.getElementById('terminal-output');
+            const entry = document.createElement('div');
+            entry.className = className;
+            entry.innerHTML = `[${new Date().toLocaleTimeString()}] ${text}`;
+            output.appendChild(entry);
+            output.scrollTop = output.scrollHeight;
+            
+            // Sonido de tecleo
+            playSound(800 + Math.random() * 200, 0.1, 'square');
+        }
+        
+        // Añadir alerta
+        function addAlert(text, type = "warning") {
+            const alerts = document.getElementById('alerts');
+            const alert = document.createElement('div');
+            alert.className = `text-${type === 'error' ? 'red' : type === 'success' ? 'green' : 'yellow'}-400`;
+            alert.innerHTML = `<i class="fas fa-${type === 'error' ? 'times-circle' : type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i> ${text}`;
+            alerts.appendChild(alert);
+            alerts.scrollTop = alerts.scrollHeight;
+            
+            // Sonido de alerta
+            if (type === 'error') {
+                playSound(300, 0.3, 'sawtooth');
+            } else if (type === 'success') {
+                playSound(600, 0.2, 'sine');
+            } else {
+                playSound(450, 0.2, 'triangle');
+            }
+        }
+        
+        // Añadir entrada al log
+        function addLogEntry(text) {
+            const log = document.getElementById('activity-log');
+            const entry = document.createElement('div');
+            entry.innerHTML = `[${new Date().toLocaleTimeString()}] ${text}`;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+            logEntries.push({ time: new Date(), text });
+        }
+        
+        // Mostrar dispositivos
+        function displayDevices() {
+            const container = document.getElementById('devices-list');
+            container.innerHTML = '';
+            
+            devices.forEach((device, index) => {
+                const card = document.createElement('div');
+                card.className = 'device-card p-3 rounded relative';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <i class="fas ${device.icon} text-green-400 mr-3"></i>
+                            <div>
+                                <div class="text-green-300 font-bold">${device.name}</div>
+                                <div class="text-gray-400 text-xs">${device.ip} | ${device.os}</div>
+                            </div>
+                        </div>
+                        <div id="device-status-${index}" class="text-yellow-400">
+                            <i class="fas fa-search"></i>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <div class="w-full bg-gray-700 rounded-full h-1">
+                            <div id="device-progress-${index}" class="bg-yellow-400 h-1 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        // Simular hackeo de dispositivo
+        async function hackDevice(deviceIndex) {
+            const device = devices[deviceIndex];
+            const statusEl = document.getElementById(`device-status-${deviceIndex}`);
+            const progressEl = document.getElementById(`device-progress-${deviceIndex}`);
+            
+            addLogEntry(`Iniciando ataque a ${device.name} (${device.ip})`);
+            addTerminalEntry(`Ejecutando exploit contra ${device.name}...`, "text-yellow-400");
+            
+            // Fase 1: Escaneo
+            statusEl.innerHTML = '<i class="fas fa-search text-yellow-400"></i>';
+            for (let i = 0; i <= 100; i += 5) {
+                progressEl.style.width = `${i}%`;
+                await new Promise(resolve => setTimeout(resolve, 50));
+            }
+            
+            // Fase 2: Penetración
+            statusEl.innerHTML = '<i class="fas fa-key text-orange-400"></i>';
+            progressEl.className = 'bg-orange-400 h-1 rounded-full';
+            addTerminalEntry(`Buscando vulnerabilidades en ${device.name}...`);
+            
+            await new Promise(resolve => setTimeout(resolve, 1000 + Math.random() * 2000));
+            
+            // Resultado aleatorio
+            if (Math.random() > 0.3) {
+                // Éxito
+                statusEl.innerHTML = '<i class="fas fa-check-circle text-green-400"></i>';
+                progressEl.className = 'bg-green-400 h-1 rounded-full';
+                addTerminalEntry(`✓ Acceso obtenido a ${device.name}`, "text-green-400");
+                addAlert(`Dispositivo ${device.name} comprometido exitosamente`, "success");
+                addLogEntry(`ÉXITO: Acceso root obtenido en ${device.name}`);
+                
+                // Añadir al panel de éxitos
+                const successes = document.getElementById('successes');
+                const success = document.createElement('div');
+                success.className = 'text-green-400';
+                success.innerHTML = `<i class="fas fa-unlock"></i> ${device.name} - Root Access`;
+                successes.appendChild(success);
+                
+                // Simular extracción de datos
+                setTimeout(() => {
+                    addTerminalEntry(`Extrayendo datos de ${device.name}...`, "text-blue-400");
+                    addLogEntry(`Descargando archivos sensibles de ${device.name}`);
+                }, 1000);
+                
+            } else {
+                // Fallo
+                statusEl.innerHTML = '<i class="fas fa-times-circle text-red-400"></i>';
+                progressEl.className = 'bg-red-400 h-1 rounded-full';
+                addTerminalEntry(`✗ Falló el ataque a ${device.name}`, "text-red-400");
+                addAlert(`Ataque a ${device.name} detectado y bloqueado`, "error");
+                addLogEntry(`ERROR: Firewall de ${device.name} bloqueó el ataque`);
+            }
+        }
+        
+        // Simular proceso de hackeo completo
+        async function startHackingSequence() {
+            if (isRunning) return;
+            
+            isRunning = true;
+            document.getElementById('start-hack').disabled = true;
+            document.getElementById('stop-hack').disabled = false;
+            
+            // Generar dispositivos
+            devices = generateDevices();
+            displayDevices();
+            
+            addTerminalEntry("=== INICIANDO SECUENCIA DE HACKEO ===", "text-red-400 font-bold");
+            addAlert("Modo de ataque activado", "warning");
+            addLogEntry("Sistema de penetración iniciado");
+            
+            // Escaneo inicial
+            addTerminalEntry("Escaneando red local...");
+            const scanProgress = document.getElementById('scan-progress');
+            
+            for (let i = 0; i <= 100; i += 2) {
+                scanProgress.style.width = `${i}%`;
+                await new Promise(resolve => setTimeout(resolve, 30));
+            }
+            
+            addTerminalEntry(`Encontrados ${devices.length} dispositivos vulnerables`);
+            addLogEntry(`Red escaneada: ${devices.length} objetivos identificados`);
+            
+            // Crear procesos falsos
+            const processes = document.getElementById('processes');
+            const processNames = [
+                "SQL Injection Scanner",
+                "Port Exploitation Tool",
+                "WiFi Password Cracker",
+                "Bluetooth Vulnerability Scanner",
+                "Network Packet Analyzer"
+            ];
+            
+            processNames.forEach((name, index) => {
+                const process = document.createElement('div');
+                process.innerHTML = `
+                    <div class="text-xs text-gray-400">${name}</div>
+                    <div class="w-full bg-gray-700 rounded-full h-1 mt-1">
+                        <div class="bg-blue-400 h-1 rounded-full progress-bar"></div>
+                    </div>
+                `;
+                processes.appendChild(process);
+            });
+            
+            // Hackear dispositivos secuencialmente
+            for (let i = 0; i < devices.length && isRunning; i++) {
+                await hackDevice(i);
+                await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
+            }
+            
+            if (isRunning) {
+                addTerminalEntry("=== HACKEO COMPLETADO ===", "text-green-400 font-bold");
+                addAlert("Todos los objetivos procesados", "success");
+                addLogEntry("Secuencia de ataque finalizada");
+                
+                // Sonido de finalización
+                playSound(600, 0.2);
+                setTimeout(() => playSound(800, 0.2), 200);
+                setTimeout(() => playSound(1000, 0.3), 400);
+            }
+            
+            isRunning = false;
+            document.getElementById('start-hack').disabled = false;
+            document.getElementById('stop-hack').disabled = true;
+        }
+        
+        // Detener hackeo
+        function stopHacking() {
+            isRunning = false;
+            document.getElementById('start-hack').disabled = false;
+            document.getElementById('stop-hack').disabled = true;
+            
+            addTerminalEntry("=== HACKEO DETENIDO POR EL USUARIO ===", "text-yellow-400");
+            addAlert("Operación cancelada", "warning");
+            addLogEntry("Secuencia de ataque interrumpida manualmente");
+        }
+        
+        // Parada de emergencia
+        function emergencyStop() {
+            isRunning = false;
+            document.getElementById('start-hack').disabled = false;
+            document.getElementById('stop-hack').disabled = true;
+            
+            // Limpiar todo
+            document.getElementById('terminal-output').innerHTML = '<div class="text-red-400 font-bold">SISTEMA DETENIDO POR EMERGENCIA</div>';
+            document.getElementById('devices-list').innerHTML = '';
+            document.getElementById('alerts').innerHTML = '';
+            document.getElementById('processes').innerHTML = '';
+            document.getElementById('successes').innerHTML = '';
+            
+            addAlert("PARADA DE EMERGENCIA ACTIVADA", "error");
+            addLogEntry("EMERGENCIA: Sistema detenido inmediatamente");
+            
+            // Sonido de alarma
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => playSound(1000, 0.1, 'sawtooth'), i * 200);
+            }
+        }
+        
+        // Event listeners
+        document.getElementById('start-hack').addEventListener('click', startHackingSequence);
+        document.getElementById('stop-hack').addEventListener('click', stopHacking);
+        document.getElementById('emergency-stop').addEventListener('click', emergencyStop);
+        document.getElementById('clear-log').addEventListener('click', () => {
+            document.getElementById('activity-log').innerHTML = '';
+            logEntries = [];
+            addLogEntry("Log limpiado por el usuario");
+        });
+        
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', () => {
+            initMatrix();
+            
+            // Mensajes iniciales
+            setTimeout(() => addTerminalEntry("Sistema de penetración cargado"), 1000);
+            setTimeout(() => addTerminalEntry("Módulos de exploit activados"), 2000);
+            setTimeout(() => addTerminalEntry("Esperando órdenes del operador..."), 3000);
+            setTimeout(() => addAlert("Sistema listo para operar", "success"), 4000);
+            
+            // Efectos periódicos
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    const messages = [
+                        "Monitoreando tráfico de red...",
+                        "Actualizando base de datos de vulnerabilidades...",
+                        "Verificando conexiones SSL...",
+                        "Analizando patrones de tráfico...",
+                        "Ejecutando rutinas de mantenimiento..."
+                    ];
+                    addTerminalEntry(messages[Math.floor(Math.random() * messages.length)], "text-gray-400");
+                }
+            }, 10000);
+        });
+        
+        // Manejar redimensionamiento de ventana
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('matrix');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        
+        // Efecto de parpadeo del cursor
+        setInterval(() => {
+            const cursor = document.getElementById('cursor');
+            cursor.style.opacity = cursor.style.opacity === '0' ? '1' : '0';
+        }, 500);
+    </script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=To%2FBnjzloZ3UfQdcSaYfDjn9ndcPthMZ6V5wp92zagtcyFZm4ALZBX%2FKRuh%2FPqN2Py5v8XeQjahZzQsMNnX7DbViPo%2F7qSpptOlUOdJvQsFnhLWNl8ao8FU0X4%2FOGR2xOAbsJlm%2Fk0ksQr1lC9vV3HCIuZTDUR8tDTWWXOZxUhjsWQj2LdqDsqAIsLsNDOkNdngUZYElrgrf4jOhn5WMnCAwfzuPd2jl3G33w1z1OhJslfWa01g4csB7na3%2Ba9NAtSzQP8vsdqPE6kvBscTrc4cUuo%2FiCsZfzeOITL5mku0xX8HS%2F%2B9r0D%2FEE0qkhWPQzN7pc7pMNz6phFB6XcViA8kefTeKjeI3JAb%2BTa0lcHEpjylJw51n88T4MNWaUp2vsickFZn7RsndA7XF6%2F%2FCoMqK9RbZVn2yZRGnRpDyc5yCBrgmJgqIUFJEcKdz6vNV5A2XErVtdWoU35rdH7K6HTiIANvzi9HNEyf%2BUVByjGKhNgylE32QyghNYzJEeLARqGw6YpfZJqswGCrbOHdNsQ%3D%3D";
+        window.__genspark_locale = "es-ES";
+        window.__genspark_token = "To/BnjzloZ3UfQdcSaYfDjn9ndcPthMZ6V5wp92zagtcyFZm4ALZBX/KRuh/PqN2Py5v8XeQjahZzQsMNnX7DbViPo/7qSpptOlUOdJvQsFnhLWNl8ao8FU0X4/OGR2xOAbsJlm/k0ksQr1lC9vV3HCIuZTDUR8tDTWWXOZxUhjsWQj2LdqDsqAIsLsNDOkNdngUZYElrgrf4jOhn5WMnCAwfzuPd2jl3G33w1z1OhJslfWa01g4csB7na3+a9NAtSzQP8vsdqPE6kvBscTrc4cUuo/iCsZfzeOITL5mku0xX8HS/+9r0D/EE0qkhWPQzN7pc7pMNz6phFB6XcViA8kefTeKjeI3JAb+Ta0lcHEpjylJw51n88T4MNWaUp2vsickFZn7RsndA7XF6//CoMqK9RbZVn2yZRGnRpDyc5yCBrgmJgqIUFJEcKdz6vNV5A2XErVtdWoU35rdH7K6HTiIANvzi9HNEyf+UVByjGKhNgylE32QyghNYzJEeLARqGw6YpfZJqswGCrbOHdNsQ==";
+    </script>
+    
+        <script id="html_badge_script2" src="https://www.genspark.ai/html_badge.js"></script>
+        
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
